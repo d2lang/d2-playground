@@ -62,7 +62,9 @@ async function initD2() {
 async function loadD2() {
   if (ENV === "PRODUCTION") {
     try {
-      return await startD2(await import("https://unpkg.com/@d2lang/d2@nightly/dist/browser/index.js"));
+      return await startD2(
+        await import("https://unpkg.com/@d2lang/d2@nightly/dist/browser/index.js")
+      );
     } catch (err) {
       console.warn("D2: Nightly failed to load. Using the local fallback.", err);
       return startD2(await import("/build/d2-fallback.js"));

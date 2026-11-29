@@ -36,7 +36,9 @@ Vanilla HTML, CSS, and Javascript.
 ### How does it work?
 
 [d2.js](https://www.npmjs.com/package/@d2lang/d2) compiles and renders Dagre, ELK,
-and TALA layouts entirely within the browser.
+and TALA layouts entirely within the browser. Compile also shows source warnings
+in the editor when the loaded D2.js runtime supports validation. A diagram with
+warnings still renders.
 
 ### Can I run it locally?
 

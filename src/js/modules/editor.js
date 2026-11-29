@@ -15,10 +15,11 @@ import Alert from "./alert.js";
 import QueryParams from "../lib/queryparams";
 import Stubs from "../lib/stubs";
 
-const MAX_ERRORS = 5;
+const MAX_DIAGNOSTICS = 5;
 
 let monacoEditor;
 let monacoLineDecorators = [];
+let diagnosticsRevision = 0;
 
 let diagramSVG;
 
@@ -125,6 +126,7 @@ async function initMonaco(theme) {
     }
   }
   monacoEditor.setValue(initialScript);
+  monacoEditor.onDidChangeModelContent(clearCompileErrors);
 
   monacoEditor.focus();
   provider.injectCSS();
@@ -136,7 +138,8 @@ async function switchMonaco(newTheme) {
   const currentValue = monacoEditor.getValue();
   const currentPosition = monacoEditor.getPosition();
 
-  // Dispose old editor
+  // The outgoing model can still have a validation request in flight.
+  clearCompileErrors();
   monacoEditor.dispose();
   await initMonaco(newTheme);
 
@@ -163,6 +166,7 @@ function getCurrentTheme() {
 function initTextArea() {
   const editorEl = document.getElementById("editor-main");
   editorEl.innerHTML = "<textarea id='mobile-editor'>x -> y</textarea>";
+  editorEl.querySelector("textarea").addEventListener("input", clearCompileErrors);
 }
 
 async function attachListeners() {
@@ -174,81 +178,102 @@ async function attachListeners() {
   document.querySelector(".compile-tooltip-text").textContent = shortcutText;
 }
 
-function escapeHtml(text) {
-  const div = document.createElement("div");
-  div.textContent = text;
-  return div.innerHTML;
+function displayCompileErrors(errs) {
+  const diagnostics = errs.map((err) => {
+    const { path, start, end } = parseRange(err.range);
+    return {
+      file: path,
+      line: start.line,
+      column: start.column,
+      end_line: end.line,
+      end_column: end.column,
+      severity: "error",
+      message: err.errmsg,
+    };
+  });
+  displayDiagnostics(diagnostics);
+  return diagnostics;
 }
 
-function displayCompileErrors(errs) {
+function displayDiagnostics(diagnostics) {
   if (monacoEditor) {
     const model = monacoEditor.getModel();
-
-    // Make the errored line numbers red in the side bar
+    const markers = diagnostics
+      .filter((d) => (!d.file || d.file === "index") && d.line > 0 && d.column > 0)
+      .map((d) => ({
+        startLineNumber: d.line,
+        startColumn: d.column,
+        endLineNumber: d.end_line || d.line,
+        endColumn: d.end_column || d.column,
+        severity:
+          d.severity === "warning"
+            ? monaco.MarkerSeverity.Warning
+            : monaco.MarkerSeverity.Error,
+        message: d.message,
+        code: d.code,
+      }));
+    monaco.editor.setModelMarkers(model, "parser", markers);
     monacoLineDecorators = monacoEditor.deltaDecorations(
       monacoLineDecorators,
-      errs.map((err) => {
-        const range = parseRange(err.range);
-        return {
-          range: new monaco.Range(
-            range.start.line,
-            range.start.column,
-            range.end.line,
-            range.end.column
-          ),
-          options: {
-            marginClassName: "ErrorLineGutter",
-          },
-        };
-      })
-    );
-
-    // Underline the errored syntax
-    monaco.editor.setModelMarkers(
-      model,
-      "parser",
-      errs.map((err) => {
-        const range = parseRange(err.range);
-        return {
-          startLineNumber: range.start.line,
-          endLineNumber: range.end.line,
-          startColumn: range.start.column,
-          endColumn: range.end.column,
-          message: err.errmsg,
-          severity: monaco.MarkerSeverity.Error,
-        };
-      })
+      markers
+        .filter((marker) => marker.severity === monaco.MarkerSeverity.Error)
+        .map((range) => ({ range, options: { marginClassName: "ErrorLineGutter" } }))
     );
   }
 
-  // Show the error messages
-  if (errs.length > MAX_ERRORS) {
-    errs = [
-      ...errs.slice(0, MAX_ERRORS),
-      {
-        errmsg: `... and ${errs.length - MAX_ERRORS} more error(s)`,
-      },
-    ];
+  const panel = document.getElementById("editor-errors");
+  panel.replaceChildren();
+  panel.classList.toggle(
+    "warnings-only",
+    diagnostics.every((d) => d.severity === "warning")
+  );
+  function addLine(text, warning = false) {
+    const line = document.createElement("div");
+    line.className = "editor-errors-line" + (warning ? " warning" : "");
+    line.textContent = text;
+    panel.appendChild(line);
   }
-  let errContent = "";
-  for (const err of errs) {
-    errContent += `<div class="editor-errors-line">${escapeHtml(err.errmsg)}</div>`;
+  for (const d of diagnostics.slice(0, MAX_DIAGNOSTICS)) {
+    if (d.severity === "warning") {
+      const where = d.line ? ` at ${d.line}:${d.column}` : "";
+      addLine(`Warning${where} [${d.code}] ${d.message}`, true);
+    } else {
+      addLine(d.message);
+    }
   }
-  const displayEl = document.getElementById("editor-errors");
-  displayEl.innerHTML = errContent;
-  displayEl.style.display = "block";
+  if (diagnostics.length > MAX_DIAGNOSTICS) {
+    addLine(`… and ${diagnostics.length - MAX_DIAGNOSTICS} more.`);
+  }
+  panel.style.display = "block";
 }
 
 function clearCompileErrors() {
+  diagnosticsRevision++;
+  const panel = document.getElementById("editor-errors");
+  if (panel.style.display === "none") return;
   if (monacoEditor) {
-    const model = monacoEditor.getModel();
-    monacoEditor.deltaDecorations(monacoLineDecorators, []);
-    monaco.editor.setModelMarkers(model, "parser", []);
+    monacoLineDecorators = monacoEditor.deltaDecorations(monacoLineDecorators, []);
+    monaco.editor.setModelMarkers(monacoEditor.getModel(), "parser", []);
   }
+  panel.replaceChildren();
+  panel.style.display = "none";
+}
 
-  const displayEl = document.getElementById("editor-errors");
-  displayEl.innerHTML = "";
-  displayEl.style.display = "none";
+async function showSourceWarnings(script, layout, revision, errors = []) {
+  if (revision !== diagnosticsRevision || typeof window.d2.validate !== "function")
+    return;
+  try {
+    const report = await window.d2.validate({
+      fs: { index: script },
+      options: { layout },
+    });
+    if (revision !== diagnosticsRevision || layout !== Layout.getLayout()) return;
+    // Compilation already supplies the error messages, including layout errors.
+    const warnings = report.diagnostics.filter((d) => d.severity === "warning");
+    if (warnings.length) displayDiagnostics([...errors, ...warnings]);
+  } catch (err) {
+    console.warn("D2 source warnings unavailable:", err);
+  }
 }
 
 async function compile() {
@@ -257,6 +282,8 @@ async function compile() {
   }
 
   lockCompileBtn();
+  clearCompileErrors();
+  let revision = diagnosticsRevision;
   let script = getScript();
 
   if (!script.endsWith("\n")) {
@@ -294,7 +321,6 @@ async function compile() {
   const layout = Layout.getLayout();
   let svg;
 
-  clearCompileErrors();
   showLoader();
 
   const compileRequest = {
@@ -314,9 +340,10 @@ async function compile() {
   let compiled;
   try {
     compiled = await window.d2.compile(compileRequest);
-    if (compiled.fs && compiled.fs.index) {
+    if (revision === diagnosticsRevision && compiled.fs && compiled.fs.index) {
       script = compiled.fs.index;
-      setScript(script);
+      if (script !== getScript()) setScript(script);
+      revision = diagnosticsRevision;
     }
   } catch (err) {
     // Check if this is a parse error (JSON array of error objects)
@@ -324,9 +351,12 @@ async function compile() {
       try {
         const errorData = JSON.parse(err.message);
         if (Array.isArray(errorData) && errorData.length > 0 && errorData[0].errmsg) {
-          displayCompileErrors(errorData);
           hideLoader();
           unlockCompileBtn();
+          if (revision === diagnosticsRevision) {
+            const errors = displayCompileErrors(errorData);
+            await showSourceWarnings(script, layout, revision, errors);
+          }
           return;
         }
       } catch (parseErr) {
@@ -391,6 +421,8 @@ async function compile() {
   }
   unlockCompileBtn();
   Export.updateExportButton();
+  // compile() can format the editor. Validate its displayed text so the ranges match.
+  await showSourceWarnings(script, layout, revision);
 }
 
 function parseRange(rs) {

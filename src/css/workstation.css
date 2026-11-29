@@ -123,6 +123,13 @@
   overflow-y: auto;
   background: var(--error-panel-bg);
 }
+#editor-errors.warnings-only {
+  max-height: 50%;
+  background: #332b1c;
+}
+#editor-errors .warning {
+  color: #ffdf99;
+}
 .editor-errors-line {
   box-sizing: border-box;
   margin: 8px;

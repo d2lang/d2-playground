@@ -68,6 +68,11 @@ lockfile. JavaScript and CSS remain uncompressed in `dist` so Vercel can serve
 them with the appropriate content encoding. Unhashed static filenames revalidate
 on each request so browser caches do not retain assets from an older release.
 
+In production the browser loads the current `@d2lang/d2@nightly` module from
+UNPKG on page load. New nightlies take effect as the CDN's tag cache refreshes.
+The pinned D2.js version in the lockfile runs in local development and serves
+as the production fallback if the CDN module fails to load or initialize.
+
 Vercel deploys production changes from `master`; the previous AWS deployment
 workflow and script have been removed. The GitHub CI and daily workflows continue
 checking the Go development server. Roll back a release by promoting a previous

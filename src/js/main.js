@@ -1,6 +1,4 @@
 import Editor from "./modules/editor.js";
-import { D2 } from "@d2lang/d2";
-import d2jsPackage from "../js/node_modules/@d2lang/d2/package.json";
 
 import WebTheme from "./modules/web_theme.js";
 import Export from "./modules/export.js";
@@ -36,8 +34,11 @@ async function init() {
 
   const versionDOM = document.getElementById("hero-text-version");
   try {
-    const version = await window.d2.version();
-    versionDOM.innerHTML = `d2 version: ${version} | d2.js version: ${d2jsPackage.version}`;
+    const [version, jsVersion] = await Promise.all([
+      window.d2.version(),
+      window.d2.jsVersion(),
+    ]);
+    versionDOM.textContent = `d2 version: ${version} | d2.js version: ${jsVersion}`;
   } catch (err) {
     console.warn("Could not get D2 version:", err);
   }
@@ -50,11 +51,34 @@ async function init() {
 
 async function initD2() {
   try {
-    window.d2 = new D2();
-    await window.d2.ready;
+    window.d2 = await loadD2();
     unlockCompileBtn();
   } catch (err) {
     console.error("D2: Failed to initialize D2 instance", err);
+    throw err;
+  }
+}
+
+async function loadD2() {
+  if (ENV === "PRODUCTION") {
+    try {
+      return await startD2(await import("https://unpkg.com/@d2lang/d2@nightly/dist/browser/index.js"));
+    } catch (err) {
+      console.warn("D2: Nightly failed to load. Using the local fallback.", err);
+      return startD2(await import("/build/d2-fallback.js"));
+    }
+  } else {
+    return startD2(await import("@d2lang/d2"));
+  }
+}
+
+async function startD2({ D2 }) {
+  const d2 = new D2();
+  try {
+    await d2.ready;
+    return d2;
+  } catch (err) {
+    await d2.dispose();
     throw err;
   }
 }

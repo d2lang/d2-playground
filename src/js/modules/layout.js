@@ -1,8 +1,10 @@
+import Alert from "./alert.js";
 import Editor from "./editor.js";
 
 import QueryParams from "../lib/queryparams";
 
-let layout = "dagre";
+// Undefined lets the loaded D2 runtime honor the source and its own default.
+let layout;
 
 function init() {
   document.getElementById("layout-btn").addEventListener("click", toggleMenu);
@@ -21,24 +23,34 @@ function readQueryParam() {
     return;
   }
 
-  let valid = false;
-  for (const el of document.getElementsByClassName("layout-menu-item")) {
-    if (paramLayout.toLowerCase() === el.textContent.toLowerCase()) {
-      valid = true;
-      document.getElementById("current-layout").textContent = el.textContent;
-      layout = el.textContent.toLowerCase();
-    }
+  let value = paramLayout.toLowerCase();
+  if (value === "dagre") {
+    value = "tala";
+    QueryParams.set("layout", value);
+    Alert.show(
+      "This link selected Dagre, which has been retired. Showing the diagram with TALA. You can also choose ELK.",
+      10000
+    );
   }
 
-  if (!valid) {
-    QueryParams.del("layout");
+  for (const el of document.getElementsByClassName("layout-menu-item")) {
+    if (value === el.dataset.layout) {
+      selectLayout(el);
+      return;
+    }
   }
+  QueryParams.del("layout");
+}
+
+function selectLayout(el) {
+  layout = el.dataset.layout || undefined;
+  document.getElementById("current-layout").textContent = el.textContent;
 }
 
 function changeLayout(e) {
-  layout = e.target.textContent.toLowerCase();
-  document.getElementById("current-layout").textContent = e.target.textContent;
-  QueryParams.set("layout", layout);
+  selectLayout(e.currentTarget);
+  if (layout) QueryParams.set("layout", layout);
+  else QueryParams.del("layout");
   hideMenu();
   if (Editor.getDiagramSVG()) {
     Editor.compile();

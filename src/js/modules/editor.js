@@ -374,7 +374,6 @@ async function compile() {
   }
   const renderOptions = {
     ...compiled.renderOptions,
-    layout: layout,
     sketch: ascii ? false : sketch,
     ascii,
     themeID: Theme.getThemeID(),

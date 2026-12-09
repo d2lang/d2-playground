@@ -1,5 +1,6 @@
 import Alert from "./alert.js";
 import Editor from "./editor.js";
+import Layout from "./layout.js";
 import Sketch from "./sketch.js";
 import Mobile from "../lib/mobile.js";
 
@@ -313,7 +314,7 @@ async function renderASCII(mode) {
     const compileRequest = {
       fs: { index: script },
       options: {
-        layout: "elk",
+        layout: Layout.getLayout(),
         sketch: false,
         ascii: true,
         asciiMode: mode,

@@ -35,8 +35,11 @@ Vanilla HTML, CSS, and Javascript.
 
 ### How does it work?
 
-[d2.js](https://www.npmjs.com/package/@d2lang/d2) compiles and renders Dagre, ELK,
-and TALA layouts entirely within the browser. Compile also shows source warnings
+[d2.js](https://www.npmjs.com/package/@d2lang/d2) compiles and renders diagrams entirely within
+the browser. **Diagram default** honors `vars.d2-config.layout-engine`. When the diagram
+has no layout setting, the loaded runtime chooses the default. The layout menu can
+override it with TALA or ELK. Old links with `layout=dagre` open with a migration notice
+and select TALA. The diagram source is preserved. Compile also shows source warnings
 in the editor when the loaded D2.js runtime supports validation. A diagram with
 warnings still renders.
 

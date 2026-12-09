@@ -27,7 +27,10 @@ function readQueryParam() {
   if (value === "dagre") {
     value = "tala";
     QueryParams.set("layout", value);
-    Alert.show("This link selected Dagre, which has been retired. Showing the diagram with TALA. You can also choose ELK.", 10000);
+    Alert.show(
+      "This link selected Dagre, which has been retired. Showing the diagram with TALA. You can also choose ELK.",
+      10000
+    );
   }
 
   for (const el of document.getElementsByClassName("layout-menu-item")) {

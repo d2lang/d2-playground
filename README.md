@@ -40,6 +40,10 @@ and TALA layouts entirely within the browser. Compile also shows source warnings
 in the editor when the loaded D2.js runtime supports validation. A diagram with
 warnings still renders.
 
+The Layout menu starts on **Auto** so D2 can choose an engine for the diagram.
+Picking an engine pins it in the shared URL. Choose **Auto** again to clear
+that setting.
+
 ### Can I run it locally?
 
 Yes. Just clone and follow the instructions in the Development section below.

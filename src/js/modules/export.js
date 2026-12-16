@@ -1,26 +1,13 @@
 import Alert from "./alert.js";
 import Editor from "./editor.js";
+import Layout from "./layout.js";
 import Sketch from "./sketch.js";
 import Mobile from "../lib/mobile.js";
 
 function init() {
   document.getElementById("export-btn").addEventListener("click", handleExportClick);
   document.getElementById("export-menu").addEventListener("mouseleave", hideMenu);
-  document.getElementById("export-menu-png").addEventListener("click", exportPNG);
-  document.getElementById("export-menu-svg").addEventListener("click", exportSVG);
-
-  // Hide clipboard options on mobile devices
-  if (Mobile.is()) {
-    document.getElementById("export-menu-png-clipboard").style.display = "none";
-    document.getElementById("export-menu-svg-clipboard").style.display = "none";
-  } else {
-    document
-      .getElementById("export-menu-png-clipboard")
-      .addEventListener("click", exportPNGClipboard);
-    document
-      .getElementById("export-menu-svg-clipboard")
-      .addEventListener("click", exportSVGClipboard);
-  }
+  updateExportButton();
 }
 
 function handleExportClick() {
@@ -310,10 +297,11 @@ async function renderASCII(mode) {
   }
 
   try {
+    const layout = Layout.getLayout();
     const compileRequest = {
       fs: { index: script },
       options: {
-        layout: "elk",
+        ...(layout ? { layout } : {}),
         sketch: false,
         ascii: true,
         asciiMode: mode,

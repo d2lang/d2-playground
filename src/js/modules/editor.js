@@ -265,7 +265,7 @@ async function showSourceWarnings(script, layout, revision, errors = []) {
   try {
     const report = await window.d2.validate({
       fs: { index: script },
-      options: { layout },
+      options: layout ? { layout } : {},
     });
     if (revision !== diagnosticsRevision || layout !== Layout.getLayout()) return;
     // Compilation already supplies the error messages, including layout errors.
@@ -326,7 +326,7 @@ async function compile() {
   const compileRequest = {
     fs: { index: script },
     options: {
-      layout,
+      ...(layout ? { layout } : {}),
       sketch: ascii ? false : sketch,
       ascii,
       forceAppendix: false,
@@ -374,7 +374,7 @@ async function compile() {
   }
   const renderOptions = {
     ...compiled.renderOptions,
-    layout: layout,
+    ...(layout ? { layout } : {}),
     sketch: ascii ? false : sketch,
     ascii,
     themeID: Theme.getThemeID(),

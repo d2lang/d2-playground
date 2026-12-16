@@ -1,48 +1,31 @@
-import Editor from "./editor.js";
+import QueryParams from "../lib/queryparams.js";
 
-import QueryParams from "../lib/queryparams";
+// Leave the engine unset so D2 can honor layout directives in the source.
+let layout;
 
-let layout = "dagre";
-
-function init() {
+function init(compile) {
   document.getElementById("layout-btn").addEventListener("click", toggleMenu);
   document.getElementById("layout-menu").addEventListener("mouseleave", hideMenu);
 
+  const requested = QueryParams.get("layout")?.toLowerCase();
   for (const el of document.getElementsByClassName("layout-menu-item")) {
-    el.addEventListener("click", changeLayout);
+    const name = el.textContent.toLowerCase();
+    if (name === requested) select(el);
+    el.addEventListener("click", () => {
+      select(el);
+      if (layout) QueryParams.set("layout", layout);
+      else QueryParams.del("layout");
+      hideMenu();
+      compile();
+    });
   }
-
-  readQueryParam();
+  if (requested && !layout) QueryParams.del("layout");
 }
 
-function readQueryParam() {
-  const paramLayout = QueryParams.get("layout");
-  if (!paramLayout) {
-    return;
-  }
-
-  let valid = false;
-  for (const el of document.getElementsByClassName("layout-menu-item")) {
-    if (paramLayout.toLowerCase() === el.textContent.toLowerCase()) {
-      valid = true;
-      document.getElementById("current-layout").textContent = el.textContent;
-      layout = el.textContent.toLowerCase();
-    }
-  }
-
-  if (!valid) {
-    QueryParams.del("layout");
-  }
-}
-
-function changeLayout(e) {
-  layout = e.target.textContent.toLowerCase();
-  document.getElementById("current-layout").textContent = e.target.textContent;
-  QueryParams.set("layout", layout);
-  hideMenu();
-  if (Editor.getDiagramSVG()) {
-    Editor.compile();
-  }
+function select(el) {
+  const name = el.textContent.toLowerCase();
+  layout = name === "auto" ? undefined : name;
+  document.getElementById("current-layout").textContent = el.textContent;
 }
 
 function toggleMenu() {

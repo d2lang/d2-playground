@@ -3,6 +3,8 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
+node --test ci/*.test.mjs
+
 # Use the same esbuild version as the development server in go.mod.
 esbuild() {
   npx --yes --package=esbuild@0.16.17 -- esbuild "$@"

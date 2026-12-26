@@ -11,8 +11,8 @@ import {
 } from "vscode-textmate";
 import type { LanguageId, LanguageInfo } from "./register";
 
-import { generateTokensCSSForColorMap } from "monaco-editor/esm/vs/editor/common/languages/supports/tokenization";
-import { Color } from "monaco-editor/esm/vs/base/common/color.js";
+import { generateTokensCSSForColorMap } from "monaco-editor/editor/common/languages/supports/tokenization";
+import { Color } from "monaco-editor/base/common/color.js";
 
 /** String identifier for a "scope name" such as 'source.cpp' or 'source.java'. */
 export type ScopeName = string;

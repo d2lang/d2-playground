@@ -1,4 +1,4 @@
-import * as monaco from "monaco-editor/esm/vs/editor/editor.api";
+import * as monaco from "monaco-editor/editor/editor.api";
 import { createOnigScanner, createOnigString, loadWASM } from "vscode-oniguruma";
 
 // Most of this code is derived from https://github.com/bolinfest/monaco-tm

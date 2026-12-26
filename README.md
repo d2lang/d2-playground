@@ -42,8 +42,9 @@ warnings still renders.
 
 The Layout menu starts on **Auto** so D2 can choose an engine for the diagram.
 Picking an engine pins it in the shared URL. Choose **Auto** again to clear
-that setting. If the loaded D2.js no longer supports Dagre, the menu offers
-TALA and ELK. Old links with `layout=dagre` open with TALA and show a notice.
+that setting. The menu only offers Dagre or ELK when the loaded D2.js supports
+them. If a shared link selects a retired engine with `layout=dagre` or
+`layout=elk`, the Playground selects TALA and shows a notice.
 This updates only the URL override and leaves the diagram source intact.
 
 ### Can I run it locally?

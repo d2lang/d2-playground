@@ -23,7 +23,7 @@ function element(textContent) {
   };
 }
 
-for (const [query, expected, hasDagre = true] of [
+for (const [query, expected, hasDagre = true, hasElk = true] of [
   ["", undefined],
   ["?layout=unknown", undefined],
   ["?layout=auto", undefined],
@@ -34,10 +34,17 @@ for (const [query, expected, hasDagre = true] of [
   ["?layout=DaGrE&theme=3&script=abc", "tala", false],
   ["?layout=ELK", "elk", false],
   ["?layout=unknown", undefined, false],
+  ["", undefined, false, false],
+  ["?layout=DaGrE&theme=3&script=abc", "tala", false, false],
+  ["?layout=ElK&theme=3&script=abc", "tala", false, false],
+  ["?layout=ElK&theme=3&script=abc", "tala", true, false],
+  ["?layout=dagre", "dagre", true, false],
+  ["?layout=tala", "tala", false, false],
+  ["?layout=unknown", undefined, false, false],
 ]) {
   test(`layout selection for ${
     query || "a new diagram"
-  } with Dagre=${hasDagre}`, async (t) => {
+  } with Dagre=${hasDagre} and ELK=${hasElk}`, async (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const location = new URL(query, "https://play.d2lang.com/");
     globalThis.window = {
@@ -55,18 +62,27 @@ for (const [query, expected, hasDagre = true] of [
       getElementsByClassName: () => items,
     };
     const { default: Layout } = await import(
-      `../src/js/modules/layout.js?dagre=${hasDagre}&${query}`
+      `../src/js/modules/layout.js?dagre=${hasDagre}&elk=${hasElk}&${query}`
     );
     const calls = [];
-    const validate = t.mock.fn(async () => ({ valid: hasDagre }));
+    const validate = t.mock.fn(async (source) => ({
+      valid: source.endsWith(": dagre") ? hasDagre : hasElk,
+    }));
     await Layout.init(() => calls.push(Layout.getLayout()), { validate });
-    assert.deepEqual(validate.mock.calls[0].arguments, [
+    assert.deepEqual(validate.mock.calls.map((call) => call.arguments[0]).sort(), [
       "vars.d2-config.layout-engine: dagre",
+      "vars.d2-config.layout-engine: elk",
     ]);
-    const dagre = items.find((item) => item.textContent === "Dagre");
-    assert.equal(!dagre.removed, hasDagre);
-    if (!hasDagre && query.toLowerCase().includes("layout=dagre")) {
-      assert.match(notice.innerHTML, /Dagre.*TALA/);
+    for (const [label, supported] of [
+      ["Dagre", hasDagre],
+      ["ELK", hasElk],
+    ]) {
+      const item = items.find((item) => item.textContent === label);
+      assert.equal(!item.removed, supported);
+    }
+    const requested = new URLSearchParams(query).get("layout")?.toLowerCase();
+    if (expected === "tala" && requested !== "tala") {
+      assert.match(notice.innerHTML, requested === "elk" ? /ELK.*TALA/ : /Dagre.*TALA/);
       assert.equal(location.searchParams.get("theme"), "3");
       assert.equal(location.searchParams.get("script"), "abc");
     } else {

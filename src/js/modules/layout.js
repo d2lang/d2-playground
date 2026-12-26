@@ -4,29 +4,36 @@ import QueryParams from "../lib/queryparams.js";
 // Leave the engine unset so D2 can honor layout directives in the source.
 let layout;
 
-// The nightly SDK may retire Dagre before the bundled fallback does.
-async function supportsDagre(d2) {
-  if (!d2.validate) return true;
-  try {
-    const report = await d2.validate("vars.d2-config.layout-engine: dagre");
-    return report.valid;
-  } catch (err) {
-    console.warn("Could not check for Dagre support", err);
-    return true;
-  }
+// Nightly and the bundled fallback can support different layouts.
+async function retiredLayouts(d2) {
+  const retired = new Map();
+  if (!d2.validate) return retired;
+  await Promise.all(
+    ["Dagre", "ELK"].map(async (label) => {
+      const name = label.toLowerCase();
+      try {
+        const report = await d2.validate("vars.d2-config.layout-engine: " + name);
+        if (!report.valid) retired.set(name, label);
+      } catch (err) {
+        console.warn("Could not check for " + label + " support", err);
+      }
+    })
+  );
+  return retired;
 }
 
 async function init(compile, d2) {
-  const hasDagre = await supportsDagre(d2);
+  const retired = await retiredLayouts(d2);
   document.getElementById("layout-btn").addEventListener("click", toggleMenu);
   document.getElementById("layout-menu").addEventListener("mouseleave", hideMenu);
 
   let requested = QueryParams.get("layout")?.toLowerCase();
-  if (!hasDagre && requested === "dagre") {
+  if (retired.has(requested)) {
+    const label = retired.get(requested);
     requested = "tala";
     QueryParams.set("layout", requested);
     Alert.show(
-      "This link selected Dagre, which has been retired. Showing the diagram with TALA.",
+      `This link selected ${label}, which has been retired. Showing the diagram with TALA.`,
       8000,
       "success"
     );
@@ -34,7 +41,7 @@ async function init(compile, d2) {
 
   for (const el of Array.from(document.getElementsByClassName("layout-menu-item"))) {
     const name = el.textContent.toLowerCase();
-    if (!hasDagre && name === "dagre") {
+    if (retired.has(name)) {
       el.remove();
       continue;
     }

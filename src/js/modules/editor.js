@@ -6,7 +6,6 @@ import { getLanguageProvider } from "../monaco/index.ts";
 
 import WebTheme from "./web_theme.js";
 import Theme from "./theme.js";
-import Layout from "./layout.js";
 import Sketch from "./sketch.js";
 import Export from "./export.js";
 import Zoom from "./zoom.js";
@@ -262,15 +261,12 @@ function clearCompileErrors() {
   panel.style.display = "none";
 }
 
-async function showSourceWarnings(script, layout, revision, errors = []) {
+async function showSourceWarnings(script, revision, errors = []) {
   if (revision !== diagnosticsRevision || typeof window.d2.validate !== "function")
     return;
   try {
-    const report = await window.d2.validate({
-      fs: { index: script },
-      options: layout ? { layout } : {},
-    });
-    if (revision !== diagnosticsRevision || layout !== Layout.getLayout()) return;
+    const report = await window.d2.validate(script);
+    if (revision !== diagnosticsRevision) return;
     // Compilation already supplies the error messages, including layout errors.
     const warnings = report.diagnostics.filter((d) => d.severity === "warning");
     if (warnings.length) displayDiagnostics([...errors, ...warnings]);
@@ -321,7 +317,6 @@ async function compile() {
 
   const sketch = Sketch.getValue() === "1" ? true : false;
   const ascii = Sketch.getASCII();
-  const layout = Layout.getLayout();
   let svg;
 
   showLoader();
@@ -329,7 +324,6 @@ async function compile() {
   const compileRequest = {
     fs: { index: script },
     options: {
-      ...(layout ? { layout } : {}),
       sketch: ascii ? false : sketch,
       ascii,
       forceAppendix: false,
@@ -358,7 +352,7 @@ async function compile() {
           unlockCompileBtn();
           if (revision === diagnosticsRevision) {
             const errors = displayCompileErrors(errorData);
-            await showSourceWarnings(script, layout, revision, errors);
+            await showSourceWarnings(script, revision, errors);
           }
           return;
         }
@@ -377,7 +371,6 @@ async function compile() {
   }
   const renderOptions = {
     ...compiled.renderOptions,
-    ...(layout ? { layout } : {}),
     sketch: ascii ? false : sketch,
     ascii,
     themeID: Theme.getThemeID(),
@@ -425,7 +418,7 @@ async function compile() {
   unlockCompileBtn();
   Export.updateExportButton();
   // compile() can format the editor. Validate its displayed text so the ranges match.
-  await showSourceWarnings(script, layout, revision);
+  await showSourceWarnings(script, revision);
 }
 
 function parseRange(rs) {

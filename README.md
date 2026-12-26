@@ -40,12 +40,9 @@ entirely within the browser. Compile also shows source warnings
 in the editor when the loaded D2.js runtime supports validation. A diagram with
 warnings still renders.
 
-The Layout menu starts on **Auto** so D2 can choose an engine for the diagram.
-Picking an engine pins it in the shared URL. Choose **Auto** again to clear
-that setting. The menu only offers Dagre or ELK when the loaded D2.js supports
-them. If a shared link selects a retired engine with `layout=dagre` or
-`layout=elk`, the Playground selects TALA and shows a notice.
-This updates only the URL override and leaves the diagram source intact.
+D2 uses TALA for layout. The Playground drops the old `layout` URL parameter
+and shows a notice when a shared link selected Dagre or ELK. It leaves the
+diagram source intact so the editor can flag retired settings in the script.
 
 ### Can I run it locally?
 

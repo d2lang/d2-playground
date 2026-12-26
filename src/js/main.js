@@ -5,7 +5,7 @@ import Export from "./modules/export.js";
 import Fullscreen from "./modules/fullscreen.js";
 import Theme from "./modules/theme.js";
 import Zoom from "./modules/zoom.js";
-import Layout from "./modules/layout.js";
+import { migrateLayoutLink } from "./modules/layout.js";
 import Modal from "./modules/modal.js";
 import Sketch from "./modules/sketch.js";
 import Splitter from "./modules/splitter.js";
@@ -22,7 +22,7 @@ async function init() {
 
   // These init before editor, they read query params and set toggles, which editor reads for first compile
   Sketch.init();
-  await Layout.init(Editor.compile, window.d2);
+  migrateLayoutLink();
   Theme.init();
 
   await Editor.init();

@@ -6,7 +6,7 @@
   "author": "Terrastruct, Inc.",
   "license": "MPL 2.0",
   "dependencies": {
-    "@d2lang/d2": "^0.5.1",
+    "@d2lang/d2": "0.5.1-nightly.20261226.gbe6be2c18389",
     "monaco-editor": "^0.58.0",
     "vscode-oniguruma": "^2.0.1",
     "vscode-textmate": "^9.4.1"

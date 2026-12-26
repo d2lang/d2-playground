@@ -125,7 +125,7 @@ func main() {
 
 	port = getAvailablePort()
 
-	logger.Info("Building JavaScript bundle (includes D2.js + WASM + ELK)...")
+	logger.Info("Building JavaScript bundle (includes D2.js + WASM)...")
 	buildStart := time.Now()
 	jsBuild := watchBundle("JS", &jsErrors, api.BuildOptions{
 		EntryPointsAdvanced: []api.EntryPoint{
@@ -151,7 +151,7 @@ func main() {
 		sizeMB := float64(sizeBytes) / (1024 * 1024)
 		logger.Info(successStyle.Render("✓ JavaScript bundle ready"),
 			"duration", buildDuration,
-			"size", fmt.Sprintf("%.1fMB (includes embedded D2.js, WASM binary, and ELK layout engine)", sizeMB),
+			"size", fmt.Sprintf("%.1fMB (includes embedded D2.js and WASM binary)", sizeMB),
 		)
 	} else {
 		logger.Info(successStyle.Render("✓ JavaScript bundle ready"),

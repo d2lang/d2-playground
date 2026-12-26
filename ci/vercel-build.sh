@@ -7,7 +7,7 @@ node --test ci/*.test.mjs
 
 # Use the same esbuild version as the development server in go.mod.
 esbuild() {
-  npx --yes --package=esbuild@0.16.17 -- esbuild "$@"
+  npx --yes --package=esbuild@0.28.2 -- esbuild "$@"
 }
 
 rm -rf dist
@@ -17,6 +17,7 @@ esbuild src/js/main.js --bundle --minify --define:ENV='"PRODUCTION"' \
   --loader:.js=jsx --loader:.ttf=base64 --external:/build/d2-fallback.js \
   --external:node:fs --external:node:path \
   --outfile=dist/build/out.js
+esbuild src/js/editor.worker.js --bundle --minify --outfile=dist/build/editor.worker.js
 esbuild src/css/main.css --bundle --minify --loader:.svg=base64 \
   --loader:.ttf=base64 --outfile=dist/build/style.css
 

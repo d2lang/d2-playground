@@ -76,6 +76,44 @@ func clearTerminal() {
 	}
 }
 
+// Watch starts the first build asynchronously. Wait for it before serving files,
+// then keep reporting changes through the same OnEnd hook.
+func watchBundle(name string, errors *atomic.Int32, opts api.BuildOptions) api.BuildContext {
+	ready := make(chan []api.Message, 1)
+	opts.Plugins = append(opts.Plugins, api.Plugin{
+		Name: "playground",
+		Setup: func(build api.PluginBuild) {
+			initial := true
+			build.OnEnd(func(result *api.BuildResult) (api.OnEndResult, error) {
+				if initial {
+					initial = false
+					ready <- result.Errors
+					return api.OnEndResult{}, nil
+				}
+				errors.Store(int32(len(result.Errors)))
+				if len(result.Errors) > 0 {
+					logger.Error(name+" rebuild failed", "errors", result.Errors)
+				} else {
+					logger.Info("✨ "+name+" recompiled", "time", time.Now().Format("15:04:05"))
+				}
+				updateTitle()
+				return api.OnEndResult{}, nil
+			})
+		},
+	})
+	ctx, err := api.Context(opts)
+	if err != nil {
+		logger.Fatal(name+" build setup failed", "error", err)
+	}
+	if err := ctx.Watch(api.WatchOptions{}); err != nil {
+		logger.Fatal(name+" watch failed", "error", err)
+	}
+	if messages := <-ready; len(messages) != 0 {
+		logger.Fatal(name+" build failed", "errors", messages)
+	}
+	return ctx
+}
+
 func main() {
 	clearTerminal()
 
@@ -89,10 +127,13 @@ func main() {
 
 	logger.Info("Building JavaScript bundle (includes D2.js + WASM + ELK)...")
 	buildStart := time.Now()
-	result := api.Build(api.BuildOptions{
-		EntryPoints: []string{"./src/js/main.js"},
-		Outfile:     "./src/build/out.js",
-		Bundle:      true,
+	jsBuild := watchBundle("JS", &jsErrors, api.BuildOptions{
+		EntryPointsAdvanced: []api.EntryPoint{
+			{InputPath: "./src/js/main.js", OutputPath: "out"},
+			{InputPath: "./src/js/editor.worker.js", OutputPath: "editor.worker"},
+		},
+		Outdir: "./src/build",
+		Bundle: true,
 		Loader: map[string]api.Loader{
 			".js":  api.LoaderJSX,
 			".ttf": api.LoaderBase64,
@@ -100,35 +141,8 @@ func main() {
 		Write:    true,
 		Define:   map[string]string{"ENV": "\"DEV\""},
 		External: []string{"node:fs", "node:path"},
-		Watch: &api.WatchMode{
-			OnRebuild: func(result api.BuildResult) {
-				if len(result.Errors) > 0 {
-					jsErrors.Store(int32(len(result.Errors)))
-					logger.Error("JS rebuild failed", "errors", len(result.Errors))
-					for _, err := range result.Errors {
-						logger.Error("Build error", "message", err.Text, "file", err.Location.File, "line", err.Location.Line)
-					}
-					updateTitle()
-				} else {
-					jsErrors.Store(0)
-					if stat, err := os.Stat("./src/build/out.js"); err == nil {
-						sizeMB := float64(stat.Size()) / (1024 * 1024)
-						logger.Info("✨ JS recompiled",
-							"time", time.Now().Format("15:04:05"),
-							"size", fmt.Sprintf("%.1fMB", sizeMB),
-						)
-					} else {
-						logger.Info("✨ JS recompiled", "time", time.Now().Format("15:04:05"))
-					}
-					updateTitle()
-				}
-			},
-		},
 	})
-
-	if len(result.Errors) > 0 {
-		logger.Fatal("JS build failed", "errors", result.Errors)
-	}
+	defer jsBuild.Dispose()
 	buildDuration := time.Since(buildStart)
 
 	// Get actual file size
@@ -147,7 +161,7 @@ func main() {
 
 	logger.Info("Building CSS bundle...")
 	cssBuildStart := time.Now()
-	result = api.Build(api.BuildOptions{
+	cssBuild := watchBundle("CSS", &cssErrors, api.BuildOptions{
 		EntryPoints: []string{"./src/css/main.css"},
 		Outfile:     "./src/build/style.css",
 		Loader: map[string]api.Loader{
@@ -156,35 +170,8 @@ func main() {
 		},
 		Bundle: true,
 		Write:  true,
-		Watch: &api.WatchMode{
-			OnRebuild: func(result api.BuildResult) {
-				if len(result.Errors) > 0 {
-					cssErrors.Store(int32(len(result.Errors)))
-					logger.Error("CSS rebuild failed", "errors", len(result.Errors))
-					for _, err := range result.Errors {
-						logger.Error("Build error", "message", err.Text, "file", err.Location.File, "line", err.Location.Line)
-					}
-					updateTitle()
-				} else {
-					cssErrors.Store(0)
-					if stat, err := os.Stat("./src/build/style.css"); err == nil {
-						sizeKB := float64(stat.Size()) / 1024
-						logger.Info("✨ CSS recompiled",
-							"time", time.Now().Format("15:04:05"),
-							"size", fmt.Sprintf("%.1fKB", sizeKB),
-						)
-					} else {
-						logger.Info("✨ CSS recompiled", "time", time.Now().Format("15:04:05"))
-					}
-					updateTitle()
-				}
-			},
-		},
 	})
-
-	if len(result.Errors) > 0 {
-		logger.Fatal("CSS build failed", "errors", result.Errors)
-	}
+	defer cssBuild.Dispose()
 	cssBuildDuration := time.Since(cssBuildStart)
 
 	// Get actual CSS file size
@@ -224,7 +211,6 @@ func main() {
 	<-sigChan
 
 	fmt.Println("\n" + headerStyle.Render("👋 Shutting down gracefully..."))
-	os.Exit(0)
 }
 
 func serve() {

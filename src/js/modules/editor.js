@@ -70,6 +70,10 @@ async function initMonaco(theme) {
   monaco.editor.defineTheme(String(theme.name).replace(/ /g, "-"), monacoTheme);
   theme.settings = theme.tokenColors;
 
+  self.MonacoEnvironment = {
+    getWorker: () => new Worker("/build/editor.worker.js"),
+  };
+
   monacoEditor = monaco.editor.create(editorEl, {
     language: "d2",
     automaticLayout: true,
@@ -99,12 +103,11 @@ async function initMonaco(theme) {
       bottom: 4,
     },
   });
-  // No cmd+L highjacking
-  monacoEditor._standaloneKeybindingService.addDynamicKeybinding(
-    "-expandLineSelection",
-    undefined,
-    () => undefined
-  );
+  // Let the browser focus its address bar with Cmd/Ctrl+L.
+  monaco.editor.addKeybindingRule({
+    keybinding: monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyL,
+    command: "-expandLineSelection",
+  });
   monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, compile);
   monacoEditor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, compile);
   provider.registry.setTheme(theme);

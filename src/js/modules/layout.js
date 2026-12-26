@@ -1,15 +1,43 @@
+import Alert from "./alert.js";
 import QueryParams from "../lib/queryparams.js";
 
 // Leave the engine unset so D2 can honor layout directives in the source.
 let layout;
 
-function init(compile) {
+// The nightly SDK may retire Dagre before the bundled fallback does.
+async function supportsDagre(d2) {
+  if (!d2.validate) return true;
+  try {
+    const report = await d2.validate("vars.d2-config.layout-engine: dagre");
+    return report.valid;
+  } catch (err) {
+    console.warn("Could not check for Dagre support", err);
+    return true;
+  }
+}
+
+async function init(compile, d2) {
+  const hasDagre = await supportsDagre(d2);
   document.getElementById("layout-btn").addEventListener("click", toggleMenu);
   document.getElementById("layout-menu").addEventListener("mouseleave", hideMenu);
 
-  const requested = QueryParams.get("layout")?.toLowerCase();
-  for (const el of document.getElementsByClassName("layout-menu-item")) {
+  let requested = QueryParams.get("layout")?.toLowerCase();
+  if (!hasDagre && requested === "dagre") {
+    requested = "tala";
+    QueryParams.set("layout", requested);
+    Alert.show(
+      "This link selected Dagre, which has been retired. Showing the diagram with TALA.",
+      8000,
+      "success"
+    );
+  }
+
+  for (const el of Array.from(document.getElementsByClassName("layout-menu-item"))) {
     const name = el.textContent.toLowerCase();
+    if (!hasDagre && name === "dagre") {
+      el.remove();
+      continue;
+    }
     if (name === requested) select(el);
     el.addEventListener("click", () => {
       select(el);

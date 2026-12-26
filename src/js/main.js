@@ -22,7 +22,7 @@ async function init() {
 
   // These init before editor, they read query params and set toggles, which editor reads for first compile
   Sketch.init();
-  Layout.init(Editor.compile);
+  await Layout.init(Editor.compile, window.d2);
   Theme.init();
 
   await Editor.init();

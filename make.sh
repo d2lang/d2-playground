@@ -9,8 +9,8 @@ fi
 cd "$(dirname "$0")"
 
 job_parseflags "$@"
-runjob fmt ./ci/sub/bin/fmt.sh &
-runjob lint ci_go_lint &
-runjob build 'go build ./...' &
-runjob test 'go test ./...' &
+runjob_bg fmt ./ci/sub/bin/fmt.sh
+runjob_bg lint ci_go_lint
+runjob_bg build 'go build ./...'
+runjob_bg test 'go test ./...'
 ci_waitjobs

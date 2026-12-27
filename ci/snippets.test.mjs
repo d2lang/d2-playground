@@ -22,7 +22,7 @@ for (const { name, code, script } of snippets) {
       .replaceAll("&amp;", "&")
       .trimEnd();
     assert.equal(displayed, script.trimEnd());
-    assert.doesNotMatch(displayed, /\b(?:sql_table|primary_key|sequence_diagram)\b/);
+    assert.doesNotMatch(displayed, /\b(?:sql_table|primary_key|sequence_diagram|grid-(?:rows|columns|map|gap))\b/);
   });
 }
 

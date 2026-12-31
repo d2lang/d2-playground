@@ -2,10 +2,10 @@
 # yarn lockfile v1
 
 
-"@d2lang/d2@0.5.1-nightly.20261226.gbe6be2c18389":
-  version "0.5.1-nightly.20261226.gbe6be2c18389"
-  resolved "https://registry.npmjs.org/@d2lang/d2/-/d2-0.5.1-nightly.20261226.gbe6be2c18389.tgz#4cf712b0287a69431f68ae45a4b93a920eb9128d"
-  integrity sha512-TB1FZUTy8CGVpcNChSXYeyrSrDOb5lFEettO9iTO+p+EZ4X6kmw4D63bTpiQupVrZz5IICBrTR9DJzh+D6ITfg==
+"@d2lang/d2@0.5.2":
+  version "0.5.2"
+  resolved "https://registry.yarnpkg.com/@d2lang/d2/-/d2-0.5.2.tgz#b78f98d26d608ca53f8d08222be103ecac7ca118"
+  integrity sha512-eSMz1UDy2tZ00eRmgUkCNlOZZW1P3xgCn5pgixsZ6L5B8G48tItvhcNFIOO2ypCdEXMeHReE2ZY8cEde9ZLWlA==
 
 "@types/trusted-types@^2.0.7":
   version "2.0.7"

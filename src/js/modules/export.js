@@ -1,6 +1,7 @@
 import Alert from "./alert.js";
 import Editor from "./editor.js";
 import Sketch from "./sketch.js";
+import { PLAYGROUND_LAYOUT } from "./layout.js";
 import Mobile from "../lib/mobile.js";
 
 function init() {
@@ -299,6 +300,7 @@ async function renderASCII(mode) {
     const compileRequest = {
       fs: { index: script },
       options: {
+        layout: PLAYGROUND_LAYOUT,
         sketch: false,
         ascii: true,
         asciiMode: mode,

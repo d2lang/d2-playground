@@ -7,6 +7,7 @@ import { getLanguageProvider } from "../monaco/index.ts";
 import WebTheme from "./web_theme.js";
 import Theme from "./theme.js";
 import Sketch from "./sketch.js";
+import { PLAYGROUND_LAYOUT } from "./layout.js";
 import Export from "./export.js";
 import Zoom from "./zoom.js";
 import Alert from "./alert.js";
@@ -265,7 +266,7 @@ async function showSourceWarnings(script, revision, errors = []) {
   if (revision !== diagnosticsRevision || typeof window.d2.validate !== "function")
     return;
   try {
-    const report = await window.d2.validate(script);
+    const report = await window.d2.validate(script, { layout: PLAYGROUND_LAYOUT });
     if (revision !== diagnosticsRevision) return;
     // Compilation already supplies the error messages, including layout errors.
     const warnings = report.diagnostics.filter((d) => d.severity === "warning");
@@ -324,6 +325,7 @@ async function compile() {
   const compileRequest = {
     fs: { index: script },
     options: {
+      layout: PLAYGROUND_LAYOUT,
       sketch: ascii ? false : sketch,
       ascii,
       forceAppendix: false,
